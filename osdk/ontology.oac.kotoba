@@ -1,0 +1,116 @@
+; Pure Kotoba S-form Companion Ontology for cloud-itonami/app-itonami-cloud-itonami-isic-9524
+; Conforms to kotoba/oac/v1 S-form (zero EDN reader tags, Data != Authority).
+; Primary executable OSDK SSOT: osdk/ontology.mts + osdk/runtime.mts
+
+(ontology cloud.itonami.furniturerepairisic9524.ontology
+  (:version 1)
+  (:schema-version "kotoba/oac/v1")
+  (:status :active-companion)
+  (:as-of "2026-12-15")
+  (:authority "cloud-itonami/app-itonami-cloud-itonami-isic-9524")
+  (:iri-base "https://itonami.cloud/ns/furniture-repair-isic-9524#")
+
+  (class :furniture-repair-isic-9524/RepairItem
+    (:extends [:kotoba/Resource])
+    (:implements [:furniture-repair-isic-9524/DomainGovernedArtifact])
+    (:primary-key :furniture-repair-isic-9524/entityId)
+    (:required [:furniture-repair-isic-9524/entityId :furniture-repair-isic-9524/itemId :furniture-repair-isic-9524/itemCategory :furniture-repair-isic-9524/damageDescription :furniture-repair-isic-9524/intakeTimestamp :furniture-repair-isic-9524/flammabilityClass :furniture-repair-isic-9524/isReturnable])
+    (:invariant "A RepairItem must transition through intake → assessment → repair → screening → return in strict order; no phase may be skipped.")
+    (:meaning "governor"))
+
+  (class :furniture-repair-isic-9524/SafetyAssessment
+    (:extends [:kotoba/Resource])
+    (:implements [:furniture-repair-isic-9524/DomainGovernedArtifact])
+    (:primary-key :furniture-repair-isic-9524/entityId)
+    (:required [:furniture-repair-isic-9524/entityId :furniture-repair-isic-9524/assessmentId :furniture-repair-isic-9524/jurisdictionCode :furniture-repair-isic-9524/flammabilityTestResult :furniture-repair-isic-9524/safetyScreeningPassed :furniture-repair-isic-9524/assessmentTimestamp :furniture-repair-isic-9524/complianceScore])
+    (:invariant "No RepairItem may be returned unless its SafetyAssessment shows flammabilityTestResult equals 'pass' and safetyScreeningPassed is true.")
+    (:meaning "invariant"))
+
+  (class :furniture-repair-isic-9524/RepairWorkOrder
+    (:extends [:kotoba/Resource])
+    (:implements [:furniture-repair-isic-9524/DomainGovernedArtifact])
+    (:primary-key :furniture-repair-isic-9524/entityId)
+    (:required [:furniture-repair-isic-9524/entityId :furniture-repair-isic-9524/workOrderId :furniture-repair-isic-9524/assignedOperatorId :furniture-repair-isic-9524/estimatedHours :furniture-repair-isic-9524/actualHours :furniture-repair-isic-9524/repairPhase :furniture-repair-isic-9524/startedTimestamp])
+    (:invariant "A RepairWorkOrder cannot be assigned to an OperatorProfile whose isFlammabilityCertified is false when the governing RegulatoryJurisdiction")
+    (:meaning "precondition"))
+
+  (class :furniture-repair-isic-9524/OperatorProfile
+    (:extends [:kotoba/Resource])
+    (:implements [:furniture-repair-isic-9524/DomainGovernedArtifact])
+    (:primary-key :furniture-repair-isic-9524/entityId)
+    (:required [:furniture-repair-isic-9524/entityId :furniture-repair-isic-9524/operatorId :furniture-repair-isic-9524/operatorName :furniture-repair-isic-9524/certificationLevel :furniture-repair-isic-9524/isFlammabilityCertified :furniture-repair-isic-9524/registeredTimestamp])
+    (:invariant "Every SafetyAssessment must reference exactly one RegulatoryJurisdiction; assessments from different jurisdictions must not be conflated.")
+    (:meaning "scope"))
+
+  (class :furniture-repair-isic-9524/ReturnRecord
+    (:extends [:kotoba/Resource])
+    (:implements [:furniture-repair-isic-9524/DomainGovernedArtifact])
+    (:primary-key :furniture-repair-isic-9524/entityId)
+    (:required [:furniture-repair-isic-9524/entityId :furniture-repair-isic-9524/returnId :furniture-repair-isic-9524/returnTimestamp :furniture-repair-isic-9524/returnCondition :furniture-repair-isic-9524/finalSafetyCheckPassed :furniture-repair-isic-9524/flammabilityComplianceConfirmed])
+    (:invariant "All state transitions on RepairItem, RepairWorkOrder, and ReturnRecord must be recorded in an append-only audit ledger with immutable timest")
+    (:meaning "governor"))
+
+  (class :furniture-repair-isic-9524/RegulatoryJurisdiction
+    (:extends [:kotoba/Resource])
+    (:implements [:furniture-repair-isic-9524/DomainGovernedArtifact])
+    (:primary-key :furniture-repair-isic-9524/entityId)
+    (:required [:furniture-repair-isic-9524/entityId :furniture-repair-isic-9524/jurisdictionCode :furniture-repair-isic-9524/jurisdictionName :furniture-repair-isic-9524/flammabilityStandard :furniture-repair-isic-9524/safetyScreeningRequired :furniture-repair-isic-9524/enforcementTimestamp])
+    (:invariant "Data != Authority; requires VALIDATE_ONLY before execution.")
+    (:meaning "Definition of a regulatory jurisdiction with its consumer-product-safety and flammability-compliance requirements."))
+
+  (relation :furniture-repair-isic-9524/hasRepairItem
+    (:from :furniture-repair-isic-9524/RepairWorkOrder)
+    (:to :furniture-repair-isic-9524/RepairItem)
+    (:foreign-key :furniture-repair-isic-9524/entityId))
+
+  (relation :furniture-repair-isic-9524/hasSafetyAssessment
+    (:from :furniture-repair-isic-9524/RepairItem)
+    (:to :furniture-repair-isic-9524/SafetyAssessment)
+    (:foreign-key :furniture-repair-isic-9524/entityId))
+
+  (relation :furniture-repair-isic-9524/assignedToOperator
+    (:from :furniture-repair-isic-9524/RepairWorkOrder)
+    (:to :furniture-repair-isic-9524/OperatorProfile)
+    (:foreign-key :furniture-repair-isic-9524/entityId))
+
+  (relation :furniture-repair-isic-9524/returnedAs
+    (:from :furniture-repair-isic-9524/RepairItem)
+    (:to :furniture-repair-isic-9524/ReturnRecord)
+    (:foreign-key :furniture-repair-isic-9524/entityId))
+
+  (relation :furniture-repair-isic-9524/governedByJurisdiction
+    (:from :furniture-repair-isic-9524/SafetyAssessment)
+    (:to :furniture-repair-isic-9524/RegulatoryJurisdiction)
+    (:foreign-key :furniture-repair-isic-9524/entityId))
+
+  (action :furniture-repair-isic-9524/register-repair-item
+    (:target :furniture-repair-isic-9524/RepairItem)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new repair item record at intake, capturing item category, damage description, and flammability class."))
+
+  (action :furniture-repair-isic-9524/conduct-safety-assessment
+    (:target :furniture-repair-isic-9524/SafetyAssessment)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create or update a regulatory safety assessment for a repair item, recording flammability test results and compliance score."))
+
+  (action :furniture-repair-isic-9524/assign-repair-work-order
+    (:target :furniture-repair-isic-9524/RepairWorkOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Create a new work order and assign it to a certified operator for a specific repair item."))
+
+  (action :furniture-repair-isic-9524/complete-repair-phase
+    (:target :furniture-repair-isic-9524/RepairWorkOrder)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Advance the repair phase on a work order and record actual hours consumed."))
+
+  (action :furniture-repair-isic-9524/record-item-return
+    (:target :furniture-repair-isic-9524/ReturnRecord)
+    (:execution-protocol :validate-only-then-execute)
+    (:authority :none-data-only)
+    (:meaning "Log the return of a repaired item to its owner, confirming final safety and flammability compliance."))
+
+)
